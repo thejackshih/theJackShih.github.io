@@ -1,6 +1,0 @@
-baseURL = 'https://theJackShih.com/'
-languageCode = 'zh-Hant-TW'
-title = 'Code Apprentice'
-theme = 'paper'
-[markup.goldmark.renderer]
-  unsafe = true

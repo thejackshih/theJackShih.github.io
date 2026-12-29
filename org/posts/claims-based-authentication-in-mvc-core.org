@@ -1,0 +1,44 @@
+#+title: Claims-Based authentication in MVC Core
+#+date: <2016-11-30>
+#+filetags: :asp_net_core:mvc_core:c_sharp:
+
+MVC5 以前時使用的 form authentication 在 MVC Core 被 Claims-based authentication 取代了。
+
+首先加入 Middleware.
+
+#+begin_src csharp
+public void Configure(IApplicationBuilder app, IHostingEnvironment env, ILoggerFactory loggerFactory) {
+    //略
+    app.UseCookieAuthentication(new CookieAuthenticationOptions()
+    {
+	AuthenticationScheme = "MyCoodieMiddlewareInstance",
+	LoginPath = new PathString(),
+	AccessDeniedPath = new PathString(),
+	AutomaticAuthenticate = true,
+	AutomaticChallenge = true
+    });
+}
+#+end_src
+
+登入方式為
+
+#+begin_src csharp
+var myclaims = new List<Claim>(new Claim[] { new Claim("Id", user.Id.ToString())});
+var claimsPrincipal = new ClaimsPrincipal(new ClaimsIdentity(myclaims, "MyCookieMiddlewareInstance"));
+HttpContext.Authentication.SignInAsync("MyCookieMiddlewareInstance", claimPrincipal).Wait();
+#+end_src
+
+登出方式
+
+#+begin_src csharp
+HttpContext.Authentication.SignOutAsync("MyCookieMiddlewareInstance").Wait();
+#+end_src
+
+取得 Claim 內容
+
+#+begin_src csharp
+var userId = User.FindFirst("Id").Value;
+#+end_src
+
+* Reference
+[[https://docs.microsoft.com/en-us/aspnet/core/security/authentication/cookie]]
