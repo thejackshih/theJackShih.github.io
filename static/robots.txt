@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://thejackshih.github.io/sitemap.xml
+Sitemap: https://thejackshih.com/sitemap.xml

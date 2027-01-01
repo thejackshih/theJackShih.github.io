@@ -17,7 +17,7 @@
       org-export-with-broken-links 'mark
       org-export-with-sub-superscripts '{})
 
-(defvar my/site-url "https://thejackshih.github.io"
+(defvar my/site-url "https://thejackshih.com"
   "部落格公開網址（結尾不含斜線）。")
 
 (defvar my/site-title "Code Apprentice"
