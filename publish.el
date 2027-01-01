@@ -65,7 +65,7 @@
 	 (file-name-nondirectory (directory-file-name entry)))
 	(t entry)))
 
-;; 在文章頁標題下方插入 tags
+;; 在文章頁標題下方插入 tags，並將文章連結改寫為 /posts/<slug>/ 目錄形式
 (defun my/add-post-tags-filter (text backend info)
   "在匯出的文章 HTML 標題後加入 filetags。"
   (if (and (org-export-derived-backend-p backend 'html)
@@ -75,7 +75,43 @@
         (replace-match (concat "</header>\n" tags-html) t t text))
     text))
 
+(defun my/rewrite-pretty-urls-filter (text backend info)
+  "將文章連結與圖片相對路徑改寫為 clean URL 對應路徑。"
+  (if (org-export-derived-backend-p backend 'html)
+      (let* ((input-file (plist-get info :input-file))
+             (is-post (and input-file
+                           (string-match-p "/posts/[^/]+\\.org\\'"
+                                           (expand-file-name input-file)))))
+        (setq text (replace-regexp-in-string
+                    "href=\"\\(?:\\.\\./\\)?posts/\\([^\"/]+\\)\\.html\\(#[^\"]*\\)?\""
+                    "href=\"/posts/\\1/\\2\""
+                    text))
+        (when is-post
+          (setq text (replace-regexp-in-string
+                      "href=\"\\([^\"/:]+\\)\\.html\\(#[^\"]*\\)?\""
+                      "href=\"/posts/\\1/\\2\""
+                      text))
+          (setq text (replace-regexp-in-string
+                      "\\(src\\|href\\)=\"\\.\\./images/"
+                      "\\1=\"/images/"
+                      text)))
+        text)
+    text))
+
 (add-to-list 'org-export-filter-final-output-functions #'my/add-post-tags-filter)
+(add-to-list 'org-export-filter-final-output-functions #'my/rewrite-pretty-urls-filter)
+
+(defun my/org-publish-to-html (plist filename pub-dir)
+  "將 Org 匯出為 HTML；posts/ 下的文章改輸出為 <slug>/index.html。"
+  (let ((out (org-html-publish-to-html plist filename pub-dir)))
+    (if (and out (string-match-p "/posts/[^/]+\\.org\\'" (expand-file-name filename)))
+        (let* ((slug (file-name-base filename))
+               (target-dir (expand-file-name slug pub-dir))
+               (target (expand-file-name "index.html" target-dir)))
+          (make-directory target-dir t)
+          (rename-file out target t)
+          target)
+      out)))
 
 ;; 網頁共用 <head>、頁首導覽列、頁尾
 (defvar my/html-head
@@ -112,7 +148,7 @@
 	 :exclude "tags/index\\.org"
 	 :publishing-directory "./public"
 	 :recursive t
-	 :publishing-function org-html-publish-to-html
+	 :publishing-function my/org-publish-to-html
 	 :language "zh-TW"
 	 :headline-levels 4
 	 :with-toc nil
@@ -198,7 +234,7 @@
                   (time . ,time)
                   (tags . ,tags)
                   (slug . ,slug)
-                  (url . ,(format "%s/posts/%s.html" my/site-url slug)))
+                  (url . ,(format "%s/posts/%s/" my/site-url slug)))
                 posts))))
     (sort posts (lambda (a b)
                   (time-less-p (alist-get 'time b) (alist-get 'time a))))))
@@ -264,6 +300,9 @@
 ;; 每次從命令列執行時強制重編或增量建置
 (defun my/build-blog ()
   (let ((posts (my/collect-posts)))
+    (when (file-directory-p "public/posts")
+      (dolist (f (directory-files "public/posts" t "\\.html\\'"))
+        (delete-file f)))
     (my/generate-tags-page posts)
     (org-publish "blog" t)
     (my/generate-rss posts)
