@@ -2,5 +2,11 @@
 pkgs.mkShell {
   packages = with pkgs; [
     git
+    (emacs-nox.pkgs.withPackages (epkgs: [
+      epkgs.htmlize
+      epkgs.nix-mode
+      epkgs.powershell
+      epkgs.vimrc-mode
+    ]))
   ];
 }

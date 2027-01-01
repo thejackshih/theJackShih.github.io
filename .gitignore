@@ -5,5 +5,6 @@ db.json
 node_modules/
 public/
 org/index.org
+org/tags/
 .deploy*/
 .direnv/

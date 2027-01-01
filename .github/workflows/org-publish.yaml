@@ -22,17 +22,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Emacs & htmlize
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y emacs-nox elpa-htmlize
+      - name: Install Nix
+        uses: cachix/install-nix-action@v30
 
       - name: Setup Pages
         uses: actions/configure-pages@v4
 
       - name: Build with org-publish
         run: |
-          emacs --batch --no-init-file --load publish.el --funcall my/build-blog
+          nix-shell --run "emacs --batch --no-init-file --load publish.el --funcall my/build-blog"
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4

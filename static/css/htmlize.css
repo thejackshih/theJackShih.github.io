@@ -1,0 +1,102 @@
+/* Syntax highlighting for Org htmlize (GitHub Light / Dark) */
+
+:root {
+    --hl-keyword: #cf222e;
+    --hl-builtin: #8250df;
+    --hl-constant: #0550ae;
+    --hl-string: #0a3069;
+    --hl-comment: #6e7781;
+    --hl-function: #8250df;
+    --hl-type: #953800;
+    --hl-variable: #24292f;
+    --hl-warning: #9a6700;
+    --hl-tag: #116329;
+    --hl-attr: #0550ae;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+	--hl-keyword: #ff7b72;
+	--hl-builtin: #d2a8ff;
+	--hl-constant: #79c0ff;
+	--hl-string: #a5d6ff;
+	--hl-comment: #8b949e;
+	--hl-function: #d2a8ff;
+	--hl-type: #ffa657;
+	--hl-variable: #e6edf3;
+	--hl-warning: #d29922;
+	--hl-tag: #7ee787;
+	--hl-attr: #79c0ff;
+    }
+}
+
+.org-keyword,
+.org-negation-char,
+.org-nix-keyword {
+    color: var(--hl-keyword);
+}
+
+.org-builtin,
+.org-preprocessor,
+.org-c-annotation {
+    color: var(--hl-builtin);
+}
+
+.org-constant {
+    color: var(--hl-constant);
+}
+
+.org-string,
+.org-doc,
+.org-sh-quoted-exec {
+    color: var(--hl-string);
+}
+
+.org-comment,
+.org-comment-delimiter {
+    color: var(--hl-comment);
+    font-style: italic;
+}
+
+.org-function-name {
+    color: var(--hl-function);
+}
+
+.org-type {
+    color: var(--hl-type);
+}
+
+.org-variable-name {
+    color: var(--hl-variable);
+}
+
+.org-warning {
+    color: var(--hl-warning);
+    font-weight: 600;
+}
+
+/* XML / HTML */
+.org-nxml-element-local-name {
+    color: var(--hl-tag);
+}
+
+.org-nxml-attribute-local-name,
+.org-nxml-attribute-prefix,
+.org-nxml-namespace-attribute-xmlns,
+.org-nxml-namespace-attribute-prefix,
+.org-nix-attribute {
+    color: var(--hl-attr);
+}
+
+.org-nxml-tag-delimiter,
+.org-nxml-tag-slash,
+.org-nxml-attribute-colon,
+.org-nxml-namespace-attribute-colon,
+.org-nxml-processing-instruction-delimiter {
+    color: var(--hl-comment);
+}
+
+.org-nxml-processing-instruction-target,
+.org-nxml-processing-instruction-content {
+    color: var(--hl-constant);
+}

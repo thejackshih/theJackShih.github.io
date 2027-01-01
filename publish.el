@@ -6,42 +6,96 @@
 (when (require 'htmlize nil t)
   (setq org-html-htmlize-output-type 'css))
 
+;; 載入額外語言 mode（--no-init-file 時不會自動啟用 ELPA autoload）
+(dolist (pkg '(nix-mode powershell vimrc-mode))
+  (require pkg nil t))
+
 ;; 關閉 Org 預設的內嵌 CSS 與 JS，改用我們自己的 style.css
 (setq org-html-head-include-default-style nil
       org-html-head-include-scripts nil
       org-html-validation-link nil
-      org-export-with-broken-links 'mark)
+      org-export-with-broken-links 'mark
+      org-export-with-sub-superscripts '{})
 
-;; 匯出 HTML 時，將 ../../static/images/ 轉為 /images/
-(defun my/fix-image-path-filter (text backend _info)
-  "將匯出 HTML 中的 ../../static/images/ 轉為 /images/。"
-  (when (org-export-derived-backend-p backend 'html)
-    (replace-regexp-in-string "\\.\\./\\.\\./static/images/" "/images/" text)))
+(defvar my/site-url "https://thejackshih.github.io"
+  "部落格公開網址（結尾不含斜線）。")
 
-(add-to-list 'org-export-filter-link-functions #'my/fix-image-path-filter)
+(defvar my/site-title "Code Apprentice"
+  "部落格名稱。")
 
-;; 自訂首頁 (Sitemap) 每篇文章的顯示格式：日期 - 標題
+(defvar my/site-description "Jack Shih 的技術筆記，涵蓋 Emacs、Nix、Linux 與軟體開發。"
+  "部落格預設描述。")
+
+(defun my/format-tags-html (tags &optional class)
+  "將 tag 字串清單格式化為 HTML。"
+  (when tags
+    (format "<span class=\"%s\">%s</span>"
+            (or class "post-tags")
+            (mapconcat (lambda (tag)
+                         (format "<a class=\"tag\" href=\"/tags/#%s\">#%s</a>" tag tag))
+                       tags " "))))
+
+(defun my/read-filetags (file)
+  "從 Org 檔案開頭讀取 #+filetags: 清單。"
+  (when (file-readable-p file)
+    (with-temp-buffer
+      (insert-file-contents file nil 0 1024)
+      (let ((case-fold-search t))
+        (when (re-search-forward "^#\\+filetags:[ \t]+\\(.+\\)$" nil t)
+          (split-string (string-trim (match-string 1)) ":" t))))))
+
+;; 自訂首頁 (Sitemap) 每篇文章的顯示格式：日期 - 標題 + tags
 (defun my/sitemap-format-entry (entry style project)
   "格式化首頁文章列表項目。"
   (cond ((not (directory-name-p entry))
-	 (format "%s - [[file:%s][%s]]"
-		 (format-time-string "%Y-%m-%d" (org-publish-find-date entry project))
-		 entry
-		 (org-publish-find-title entry project)))
+	 (let* ((file (expand-file-name entry (org-publish-property :base-directory project)))
+		(tags (my/read-filetags file))
+		(tags-org (if tags
+			      (concat " "
+				      (mapconcat (lambda (tag)
+						   (format "[[file:tags/index.org::#%s][#%s]]" tag tag))
+						 tags " "))
+			    "")))
+	   (format "%s - [[file:%s][%s]]%s"
+		   (format-time-string "%Y-%m-%d" (org-publish-find-date entry project))
+		   entry
+		   (org-publish-find-title entry project)
+		   tags-org)))
 	((eq style 'tree)
-	  (file-name-nondirectory (directory-file-name entry)))
+	 (file-name-nondirectory (directory-file-name entry)))
 	(t entry)))
+
+;; 在文章頁標題下方插入 tags
+(defun my/add-post-tags-filter (text backend info)
+  "在匯出的文章 HTML 標題後加入 filetags。"
+  (if (and (org-export-derived-backend-p backend 'html)
+           (plist-get info :filetags)
+           (string-match "</header>" text))
+      (let ((tags-html (my/format-tags-html (plist-get info :filetags) "post-header-tags")))
+        (replace-match (concat "</header>\n" tags-html) t t text))
+    text))
+
+(add-to-list 'org-export-filter-final-output-functions #'my/add-post-tags-filter)
 
 ;; 網頁共用 <head>、頁首導覽列、頁尾
 (defvar my/html-head
-  "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
+  (format "<meta name=\"description\" content=\"%s\">
+<meta property=\"og:site_name\" content=\"%s\">
+<meta property=\"og:type\" content=\"website\">
+<link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">
+<link rel=\"alternate\" type=\"application/rss+xml\" title=\"%s RSS\" href=\"/rss.xml\">
 <link rel=\"stylesheet\" href=\"/css/style.css\">
-<link rel=\"stylesheet\" href=\"/css/htmlize.css\">")
+<link rel=\"stylesheet\" href=\"/css/htmlize.css\">"
+          my/site-description my/site-title my/site-title))
 
 (defvar my/html-preamble
   "<header class=\"site-header\">
   <nav>
     <a class=\"site-title\" href=\"/\">Code Apprentice</a>
+    <div class=\"nav-links\">
+      <a href=\"/tags/\">Tags</a>
+      <a href=\"/rss.xml\">RSS</a>
+    </div>
   </nav>
 </header>")
 
@@ -55,9 +109,11 @@
       `(("org-notes"
 	 :base-directory "./org"
 	 :base-extension "org"
+	 :exclude "tags/index\\.org"
 	 :publishing-directory "./public"
 	 :recursive t
 	 :publishing-function org-html-publish-to-html
+	 :language "zh-TW"
 	 :headline-levels 4
 	 :with-toc nil
 	 :section-numbers nil
@@ -71,25 +127,156 @@
 	 ;; 用 sitemap 自動產生首頁 index.org
 	 :auto-sitemap t
 	 :sitemap-filename "index.org"
-	 :sitemap-title "Code Apprentice"
+	 :sitemap-title ,my/site-title
 	 :sitemap-sort-files anti-chronologically
 	 :sitemap-format-entry my/sitemap-format-entry)
 
+	("org-tags"
+	 :base-directory "./org/tags"
+	 :base-extension "org"
+	 :publishing-directory "./public/tags"
+	 :publishing-function org-html-publish-to-html
+	 :language "zh-TW"
+	 :with-toc nil
+	 :section-numbers nil
+	 :with-author nil
+	 :with-date nil
+	 :html-doctype "html5"
+	 :html-html5-fancy t
+	 :html-head ,my/html-head
+	 :html-preamble ,my/html-preamble
+	 :html-postamble ,my/html-postamble)
+
+	("images"
+	 :base-directory "./org/images"
+	 :base-extension "png\\|jpg\\|jpeg\\|gif\\|svg\\|ico"
+	 :publishing-directory "./public/images"
+	 :recursive t
+	 :publishing-function org-publish-attachment)
+
 	("static"
 	 :base-directory "./static"
-	 :base-extension "css\\|png\\|jpg\\|jpeg\\|gif\\|svg\\|ico"
+	 :base-extension "css\\|png\\|jpg\\|jpeg\\|gif\\|svg\\|ico\\|txt\\|html"
 	 :publishing-directory "./public"
 	 :recursive t
 	 :publishing-function org-publish-attachment)
 
-	("blog" :components ("org-notes" "static"))))
+	("blog" :components ("org-notes" "org-tags" "images" "static"))))
+
+(defun my/xml-escape (str)
+  "跳脫 XML 特殊字元。"
+  (replace-regexp-in-string
+   "&" "&amp;"
+   (replace-regexp-in-string
+    "<" "&lt;"
+    (replace-regexp-in-string
+     ">" "&gt;"
+     (replace-regexp-in-string "\"" "&quot;" str)))))
+
+(defun my/collect-posts ()
+  "掃描 org/posts/*.org，回傳依日期新到舊排序的 alist 清單。"
+  (let (posts)
+    (dolist (file (directory-files "org/posts" t "\\.org\\'"))
+      (with-temp-buffer
+        (insert-file-contents file nil 0 2048)
+        (let* ((case-fold-search t)
+               (title (if (re-search-forward "^#\\+title:[ \t]+\\(.+\\)$" nil t)
+                          (string-trim (match-string 1))
+                        (file-name-base file)))
+               (_ (goto-char (point-min)))
+               (date-str (when (re-search-forward "^#\\+date:[ \t]+<\\([0-9-]+\\)" nil t)
+                           (match-string 1)))
+               (_ (goto-char (point-min)))
+               (tags (when (re-search-forward "^#\\+filetags:[ \t]+\\(.+\\)$" nil t)
+                       (split-string (string-trim (match-string 1)) ":" t)))
+               (time (if date-str
+                         (date-to-time (concat date-str " 00:00:00 +0800"))
+                       (file-attribute-modification-time (file-attributes file))))
+               (slug (file-name-base file)))
+          (push `((title . ,title)
+                  (date . ,(or date-str (format-time-string "%Y-%m-%d" time)))
+                  (time . ,time)
+                  (tags . ,tags)
+                  (slug . ,slug)
+                  (url . ,(format "%s/posts/%s.html" my/site-url slug)))
+                posts))))
+    (sort posts (lambda (a b)
+                  (time-less-p (alist-get 'time b) (alist-get 'time a))))))
+
+(defun my/generate-tags-page (posts)
+  "產生 org/tags/index.org。"
+  (let ((tag-map (make-hash-table :test 'equal)))
+    (dolist (post posts)
+      (dolist (tag (alist-get 'tags post))
+        (puthash tag (append (gethash tag tag-map) (list post)) tag-map)))
+    (let ((tags (sort (hash-table-keys tag-map) #'string<)))
+      (make-directory "org/tags" t)
+      (with-temp-file "org/tags/index.org"
+        (insert "#+title: Tags\n#+options: date:nil\n\n")
+        (dolist (tag tags)
+          (insert (format "* %s (%d)\n:PROPERTIES:\n:CUSTOM_ID: %s\n:END:\n"
+                          tag (length (gethash tag tag-map)) tag))
+          (dolist (post (gethash tag tag-map))
+            (insert (format "- %s - [[file:../posts/%s.org][%s]]\n"
+                            (alist-get 'date post)
+                            (alist-get 'slug post)
+                            (alist-get 'title post))))
+          (insert "\n"))))))
+
+(defun my/generate-rss (posts)
+  "產生 public/rss.xml。"
+  (let ((system-time-locale "C"))
+    (with-temp-file "public/rss.xml"
+      (insert "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+              "<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\">\n"
+              "<channel>\n"
+              (format "  <title>%s</title>\n" (my/xml-escape my/site-title))
+              (format "  <link>%s/</link>\n" my/site-url)
+              (format "  <description>%s</description>\n" (my/xml-escape my/site-description))
+              "  <language>zh-TW</language>\n"
+              (format "  <atom:link href=\"%s/rss.xml\" rel=\"self\" type=\"application/rss+xml\"/>\n" my/site-url))
+      (dolist (post (seq-take posts 20))
+        (let ((url (alist-get 'url post))
+              (title (alist-get 'title post))
+              (pub-date (format-time-string "%a, %d %b %Y %H:%M:%S %z" (alist-get 'time post))))
+          (insert "  <item>\n"
+                  (format "    <title>%s</title>\n" (my/xml-escape title))
+                  (format "    <link>%s</link>\n" url)
+                  (format "    <guid isPermaLink=\"true\">%s</guid>\n" url)
+                  (format "    <pubDate>%s</pubDate>\n" pub-date)
+                  "  </item>\n")))
+      (insert "</channel>\n</rss>\n"))))
+
+(defun my/generate-sitemap-xml (posts)
+  "產生 public/sitemap.xml。"
+  (with-temp-file "public/sitemap.xml"
+    (insert "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+            "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
+            (format "  <url>\n    <loc>%s/</loc>\n  </url>\n" my/site-url)
+            (format "  <url>\n    <loc>%s/tags/</loc>\n  </url>\n" my/site-url))
+    (dolist (post posts)
+      (insert "  <url>\n"
+              (format "    <loc>%s</loc>\n" (alist-get 'url post))
+              (format "    <lastmod>%s</lastmod>\n" (alist-get 'date post))
+              "  </url>\n"))
+    (insert "</urlset>\n")))
 
 ;; 每次從命令列執行時強制重編或增量建置
 (defun my/build-blog ()
-  (org-publish "blog" t))
+  (let ((posts (my/collect-posts)))
+    (my/generate-tags-page posts)
+    (org-publish "blog" t)
+    (my/generate-rss posts)
+    (my/generate-sitemap-xml posts)))
+
+(defvar my/blog-root
+  (file-name-directory (or load-file-name buffer-file-name default-directory))
+  "部落格專案根目錄。")
 
 (defun my/build-blog-batch ()
   "在獨立的乾淨 Emacs batch 程序中建置部落格（約 5 秒完成）。"
   (interactive)
-  (let ((default-directory (expand-file-name "~/github/theJackShih.github.io/")))
+  (let ((default-directory
+         (or (locate-dominating-file default-directory "publish.el")
+             my/blog-root)))
     (compile "emacs --batch --no-init-file --load publish.el --funcall my/build-blog")))

@@ -6,7 +6,7 @@
 
 在 emacs 中無論是透過 eshell 或 ansi-term 在呼叫 nix --help 時，都會有顯示 <C2><B7> (這是 unicode 的 middle dot) 的狀況。以為是 eshell 或 ansi-term 的問題，畢竟 emacs 對於 shell 或是 terminal emulator 的支援並不完美，一直以來都這樣認為。直到最近有點看不下去就想說來瞭解看看是哪裡有問題。
 
-[[file:../../static/images/emacs-render-incorrect.png]]
+[[file:../images/emacs-render-incorrect.png]]
 
 第一個直覺比較像是可能跟版本有關係，由於自己本身是使用 homebrew 安裝的 emacs-plus，就想說是不是裝其他編譯的版本看看是不是能解決。於是用 nix shell 安裝了 nix 上直接從 git head 編譯出來的版本。跑起來發現似乎沒有問題。於是很開心的想說試試看。結果從 emacs.app 中開啟就又有一樣的問題。
 
@@ -18,7 +18,7 @@
 
 查到最後偶然看到有人透過修改 =LC_ALL= 來修正顯示問題。於是就用 ~locale~ 來確認看看。果不其然兩邊的結果不太一樣。 terminal 中的 =LC_CTYPE= 是 =UTF-8= 而 emacs.app 中則是 =C= 。在 emacs.app 的 ansi-term 中執行 ~export LC_CTYPE="UTF-8"~ 修改變數後就正常了。
 
-[[file:../../static/images/emacs-render-correct.png]]
+[[file:../images/emacs-render-correct.png]]
 
 知道問題在哪裡之後就好處理了。
 首先在 =.zshrc= 中加入

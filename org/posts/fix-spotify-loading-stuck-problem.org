@@ -4,7 +4,7 @@
 
 Spotify 一直是合法聽免費音樂的最佳管道，只是最近遇到這個問題。
 
-[[file:../../static/images/loading.png]]
+[[file:../images/loading.png]]
 
 在歌曲歌手或專輯介面會一直卡在讀取畫面，其他功能卻是正常的。
 

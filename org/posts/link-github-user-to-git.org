@@ -3,9 +3,9 @@
 #+filetags: :git:github:
 
 最近在github上查看Commit歷史紀錄時發現這個。
-[[file:../../static/images/not-link.png]]
+[[file:../images/not-link.png]]
 我預期應該要長這個樣子
-[[file:../../static/images/link.png]]
+[[file:../images/link.png]]
 
 原本以為在push到github時輸入帳號密碼就會紀錄是誰push的。不過上網Google了一下才發現原來是github會依照commit的email來連結帳號。
 

@@ -30,13 +30,33 @@ body {
 
 a { color: var(--link); text-decoration: none; }
 a:hover { text-decoration: underline; }
+a:focus-visible,
+button:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+    border-radius: 3px;
+}
 
 .site-header {
     padding-bottom: 1rem;
     margin-bottom: 2rem;
     border-bottom: 1px solid var(--border);
 }
+.site-header nav {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+}
 .site-title { font-size: 1.25rem; font-weight: 700; color: var(--fg); }
+.nav-links {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.95rem;
+}
+.nav-links a { color: var(--muted); }
+.nav-links a:hover { color: var(--link); }
 
 .site-footer {
     margin-top: 3rem;
@@ -53,6 +73,33 @@ img {
     margin: 1.5rem auto;
 }
 
+blockquote {
+    margin: 1.5rem 0;
+    padding: 0.25rem 1rem;
+    border-left: 3px solid var(--border);
+    color: var(--muted);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+    font-size: 0.95rem;
+}
+th, td {
+    border: 1px solid var(--border);
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+}
+th {
+    background: var(--code-bg);
+    font-weight: 600;
+}
+
+pre.src, code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
 pre.src {
     background: var(--code-bg);
     padding: 1rem;
@@ -67,4 +114,35 @@ code {
     padding: 0.15em 0.35em;
     border-radius: 4px;
     font-size: 0.9em;
+}
+
+.post-tags {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-left: 0.5rem;
+    vertical-align: middle;
+}
+.post-header-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: -0.5rem 0 1.5rem 0;
+}
+.tag,
+.org-ul a[href^="tags/index.html#"] {
+    display: inline-block;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    padding: 0.05em 0.55em;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted);
+    margin-left: 0.2rem;
+}
+.tag:hover,
+.org-ul a[href^="tags/index.html#"]:hover {
+    color: var(--link);
+    border-color: var(--link);
+    text-decoration: none;
 }
