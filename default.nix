@@ -1,4 +1,4 @@
-{ pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/c6625cd1a34d03926de68d5acc46f160b2a34b7b.tar.gz"){}}:
+{ pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/dd3cfcafd3168dacca0c76edcb40f60247041ade.tar.gz"){}}:
 pkgs.mkShell {
   packages = with pkgs; [
     git
